@@ -17,6 +17,10 @@ E2E_BASE_URL=http://localhost:4200 npm test
 
 Set `E2E_BASE_URL` to the storefront test environment. The `check` command compiles and lists the JavaScript BDD tests. `npm test` runs the browser. Results are under `TestResults/` with screenshots and traces on browser failure.
 
+## Authoring functional API tests
+
+Start with the [versioned QA standard](template.md). It covers request and response tables, JSON bodies, reusable JavaScript steps, evidence and manual replay. The [Users suite](features/users/customer-profiles.feature) is the executable reference. The QA service still renders the fixed storefront journey. Automatic loading of this standard is a separate integration. New services need their own Playwright project and test environment.
+
 ## Users API
 
 The API suite registers a customer and reads the profile back, rejects an invalid billing address and checks the missing-customer response. The scenarios send their Gherkin JSON and assert the expected response tables. They create synthetic profiles and require an isolated Users database.
@@ -25,7 +29,7 @@ The API suite registers a customer and reads the profile back, rejects an invali
 E2E_USERS_API_URL=http://localhost:8080 npm run test:users
 ```
 
-Use the [authoring guide and complete examples](AGENTS.md) and the [API scenario template](templates/api-scenario.feature) to add tests.
+Use the [repository instructions and producer references](AGENTS.md) and the [API scenario template](templates/api-scenario.feature) to add tests.
 
 ## GitHub Actions and QA
 
