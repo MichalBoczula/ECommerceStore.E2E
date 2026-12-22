@@ -4,7 +4,7 @@ JavaScript Gherkin acceptance tests for the ECommerce Store. Playwright runs the
 
 ## Catalog to details
 
-The smoke opens `/list`, reads the ID, name and price of a listed phone, and clicks its details link. It checks the selected ID in `/details/:id`, compares the displayed values, and looks for a populated specifications section. The catalog in the test environment supplies the phone data.
+The smoke opens `/list`, reads the ID, name and price of a listed phone, and clicks its details link. It checks the selected ID in `/details/:id`, compares the displayed values, and looks for a populated specifications section. The catalog in the test environment supplies the phone data. The Allure attachment `catalog network.json` records document and fetch/XHR outcomes by route category, including pending and failed requests. It omits URLs, headers and bodies.
 
 ## Run locally
 
@@ -15,11 +15,18 @@ npm run check
 E2E_BASE_URL=http://localhost:4200 npm test
 ```
 
-Set `E2E_BASE_URL` to the storefront test environment. The `check` command compiles and lists the JavaScript BDD tests. `npm test` runs the browser. Results are under `TestResults/` with screenshots and traces on browser failure.
+Set `E2E_BASE_URL` to the storefront test environment. The `check` command runs offline framework tests, then compiles and lists the JavaScript BDD tests. `npm test` runs the browser. Results are under `TestResults/` with screenshots and traces on browser failure.
 
 ## Authoring functional API tests
 
-Start with the [versioned QA standard](template.md). It covers request and response tables, JSON bodies, reusable JavaScript steps, evidence and manual replay. The [Users suite](features/users/customer-profiles.feature) is the executable reference. The QA service still renders the fixed storefront journey. Automatic loading of this standard is a separate integration. New services need their own Playwright project and test environment.
+Start with the [versioned QA standard](template.md). It covers request and response tables, JSON bodies, reusable JavaScript steps, evidence and manual replay. The [Users suite](features/users/customer-profiles.feature) is the executable reference. The QA service still renders the fixed storefront journey. Automatic loading of this standard is a separate integration. The [service registry](support/api-projects.js) maps each service directory to a Playwright project and an isolated API origin. The shared bindings support whole-body and ordered collection checks. Run `npm run test:unit` for offline checks.
+
+| Directory | Project | Environment variable |
+| --- | --- | --- |
+| `features/users/` | `users-api` | `E2E_USERS_API_URL` |
+| `features/products/` | `products-api` | `E2E_PRODUCTS_API_URL` |
+
+Products is registered for future scenarios. Once a reviewed Products feature is present, set the test origin and run `npm run bdd` followed by `npx playwright test --project=products-api`. The current workflow dispatch choices remain storefront and Users.
 
 ## Users API
 

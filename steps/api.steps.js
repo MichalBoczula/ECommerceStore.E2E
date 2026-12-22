@@ -1,3 +1,4 @@
+import { compareResponse, comparisonTable, responseField } from '../support/api-checks.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { label } from 'allure-js-commons';
@@ -41,7 +42,7 @@ Given('the JSON request body is', async ({ api }, body) => {
 
 When('I send the API request', async ({ api, request, baseURL, $testInfo }) => {
   if (!baseURL) {
-    throw new Error('Set E2E_USERS_API_URL to an isolated Users API test environment.');
+    throw new Error(`Set ${$testInfo.project.metadata.apiUrlVariable} for the isolated ${$testInfo.project.name} environment.`);
   }
   const target = new URL(api.request.path, baseURL);
   if (target.origin !== new URL(baseURL).origin || target.username || target.password) {
@@ -73,41 +74,13 @@ When('I send the API request', async ({ api, request, baseURL, $testInfo }) => {
 });
 
 Then('the API response matches', async ({ api, $testInfo }, table) => {
-  const checks = table.hashes().map(({ Field, Check, Expected }) => ({
-    field: Field,
-    check: Check,
-    expected: Check === 'equals' ? JSON.parse(resolveJson(Expected, api.variables)) : Check,
-    actual: responseField(api.response, Field),
-  }));
-  if (!checks.length) {
-    throw new Error('Provide a response table with Field, Check and Expected columns.');
-  }
-  const rows = checks.map(({ field, check, expected, actual }) => [
-    field,
-    check,
-    JSON.stringify(expected),
-    actual === undefined ? '[missing]' : JSON.stringify(actual),
-  ].join('\t'));
+  const checks = compareResponse(api.response, table.hashes(), value => resolveJson(value, api.variables));
   await $testInfo.attach(`${api.request.description} - expected and actual.tsv`, {
-    body: ['Field\tCheck\tExpected\tActual', ...rows].join('\n'),
+    body: comparisonTable(checks),
     contentType: 'text/tab-separated-values',
   });
-  for (const { field, check, expected, actual } of checks) {
-    const assertion = expect(actual, field);
-    switch (check) {
-      case 'equals':
-        assertion.toEqual(expected);
-        break;
-      case 'uuid':
-        assertion.toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
-        break;
-      case 'non-empty':
-        assertion.toMatch(/\S/);
-        break;
-      default:
-        throw new Error(`Unsupported response check: ${check}`);
-    }
-  }
+  const failures = checks.filter(row => !row.passed);
+  expect(failures, 'See the expected and actual attachment for all API checks').toEqual([]);
 });
 
 Then('I remember response field {string} as {string}', async ({ api }, field, variable) => {
@@ -115,19 +88,6 @@ Then('I remember response field {string} as {string}', async ({ api }, field, va
   expect(value, field).toMatch(/\S/);
   api.variables.set(variable, value);
 });
-
-function responseField(response, field) {
-  if (field === 'status' || field === 'mediaType') {
-    return response[field];
-  }
-  if (!field?.startsWith('/')) {
-    throw new Error('Use status, mediaType or a JSON Pointer starting with / in the response table.');
-  }
-  return field.slice(1).split('/').reduce((value, segment) => {
-    const key = segment.replaceAll('~1', '/').replaceAll('~0', '~');
-    return value && typeof value === 'object' && Object.hasOwn(value, key) ? value[key] : undefined;
-  }, response.body);
-}
 
 function resolve(text, variables, encode) {
   return text.replace(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g, (_, variable) => {

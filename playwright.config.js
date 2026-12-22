@@ -1,3 +1,4 @@
+import { apiProjects } from './support/api-projects.js';
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 
@@ -30,11 +31,6 @@ export default defineConfig({
       grepInvert: /@api\b/,
       use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_BASE_URL },
     },
-    {
-      name: 'users-api',
-      testMatch: '**/features/users/**/*.feature.spec.js',
-      grep: /@api\b/,
-      use: { baseURL: process.env.E2E_USERS_API_URL },
-    },
+    ...apiProjects(process.env),
   ],
 });
