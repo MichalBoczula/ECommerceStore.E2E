@@ -1,6 +1,6 @@
 # Functional API test authoring standard
 
-Version: 1.0.0
+Version: 1.1.0
 
 Use this standard for one service at a time. A reader should be able to reproduce the exchange in Swagger or Postman with synthetic data, see the expected result in the feature and compare it with the recorded result in Allure.
 
@@ -66,13 +66,28 @@ Use `Then the API response matches` with a nonempty `Field | Check | Expected` t
 | Body JSON Pointer such as `/id` | `uuid` | Leave empty for a UUID-shaped string |
 | Body JSON Pointer such as `/traceId` | `non-empty` | Leave empty for a string containing non-whitespace text |
 
-Use the documented field types. A missing property is different from JSON null. The current steps require body pointers to begin with a slash. A slash denotes an empty property name. Whole-body comparisons, maximum array length and ordering need dedicated support. Never infer them from checking one item.
+Use the documented field types. A missing property is different from JSON null. Use `body` for the whole payload or a JSON Pointer for a nested value. A slash alone denotes an empty property name.
+
+### Collections
+
+The following rows illustrate independent checks. Choose an expectation supported by the criterion and the fixture. The example uses synthetic data with a name tie and known IDs.
+
+```gherkin
+Then the API response matches
+  | Field | Check      | Expected                                               |
+  | body  | max-length | 2                                                      |
+  | body  | sequence   | {"fields":["/name","/id"],"rows":[["A",1],["A",2]]}   |
+```
+
+- `equals` with `body` and `[]` verifies an empty top-level array. Use the same check on a pointer for nested arrays.
+- `length` and `max-length` require an array and a nonnegative integer. A maximum alone allows an empty result. For a seeded limit test, arrange more records than the limit and verify the exact returned records.
+- `sequence` compares the entire array in order using the supplied item pointers and expected tuples. Additional properties are ignored. Missing properties fail. Include tie breakers and use the exact JSON types from the producer contract. Keep fixture values in the feature. Without known data, record a gap instead of inventing an order.
 
 ## 3. Implement and verify the bindings
 
 - Reuse the shared steps exactly. Keep expected business values in Gherkin. Avoid duplicate step patterns and hard-coded service names in shared logic.
 - When a capability is missing, describe the gap. If implementation is in scope, add a focused reusable binding under `steps/`, exercise both a matching and a failing case and document the vocabulary here. Keep variables scenario-local and preserve same-origin requests.
-- Configure a separate Playwright API project and test URL for each new service. Ensure its path and tags select the new tests and exclude them from Chromium. Today the configured API project is `users-api`.
+- Configure a separate Playwright API project and test URL for each new service. Ensure its path and tags select the new tests and exclude them from Chromium. The [service registry](support/api-projects.js) provides `users-api` and `products-api`. Register the environment variable name there. API features must live in the matching service directory.
 - Use isolated environments for writes. Reset the isolated Users test database between runs. Keep credentials, cookies, personal data and private URLs out of features and attachments. Use synthetic fixtures and review captured bodies before sharing them.
 
 ## 4. Review the evidence
@@ -85,7 +100,7 @@ For each completed exchange, inspect the attachments in `TestResults/allure-resu
 | --- | --- |
 | `request.json` | Method, relative path and optional request body |
 | `response.json` | Status, media type and returned body |
-| `expected and actual.tsv` | Field, check, expected value and actual value |
+| `expected and actual.tsv` | Field, check, expected value, actual value and per-row result |
 
 To replay, use the method and path against an authorized test instance. Copy only the request's body into the JSON editor when present. Generate fresh synthetic identifiers for writes. Compare the response with the feature table. A captured response is evidence for one execution and must never silently replace the approved expectation.
 
