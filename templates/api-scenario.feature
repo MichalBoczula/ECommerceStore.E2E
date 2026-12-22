@@ -1,10 +1,10 @@
-# Copy this template to features/<service>/ and replace the example values.
+# Read ../template.md first. Copy this template to features/<service>/ and replace the example values.
 # Give each scenario a stable ID and link the producer evidence in the PR.
 @api @users @allure.label.epic:Users @allure.label.feature:Customer_profiles
 Feature: Customer registration
   A customer can register a profile with separate billing and shipping addresses.
 
-  @allure.label.scenarioId:E2E_Users_Template_01
+  @allure.label.story:Registration @allure.label.scenarioId:E2E_Users_Template_01
   Scenario: A valid registration returns the created customer
     Given an API request
       | Description             | Method | Path       |
